@@ -1,8 +1,25 @@
 {
+  "id": "/",
   "name": "Bingo Together",
   "short_name": "Bingo",
+  "description": "Create and play shared bingo cards in real time.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f6f4ff",
-  "theme_color": "#6d4aff"
+  "background_color": "#f7f5ff",
+  "theme_color": "#6d4aff",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
