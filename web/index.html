@@ -3,16 +3,164 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Create a bingo card, share the link, and check off squares together in real time.">
   <meta name="theme-color" content="#6d4aff">
   <title>Bingo Together</title>
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>Bingo Together</h1>
-    <p id="status">Loading…</p>
-  </main>
-  <script src="/app.js" defer></script>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" id="brand-link" href="/" aria-label="Bingo Together home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" role="img">
+            <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor"/>
+            <g fill="white">
+              <rect x="10" y="10" width="6" height="6" rx="2"/>
+              <rect x="17" y="10" width="6" height="6" rx="2" opacity=".55"/>
+              <rect x="24" y="10" width="6" height="6" rx="2"/>
+              <rect x="10" y="17" width="6" height="6" rx="2" opacity=".55"/>
+              <rect x="24" y="17" width="6" height="6" rx="2" opacity=".55"/>
+              <rect x="10" y="24" width="6" height="6" rx="2"/>
+              <rect x="17" y="24" width="6" height="6" rx="2"/>
+              <rect x="24" y="24" width="6" height="6" rx="2" opacity=".55"/>
+            </g>
+            <path d="m16 20 3 3 6-7" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>Bingo <strong>Together</strong></span>
+      </a>
+      <span class="header-note">No accounts. Just a link.</span>
+    </header>
+
+    <main id="main">
+      <section id="home-view" class="view" aria-labelledby="hero-title">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">Make every square count</p>
+            <h1 id="hero-title">One card.<br><span>Everyone in sync.</span></h1>
+            <p class="hero-description">Create a bingo card, share the link, and check off squares together in real time.</p>
+            <div class="feature-row" aria-label="Product features">
+              <span class="feature"><span aria-hidden="true">✓</span> Live shared view</span>
+              <span class="feature"><span aria-hidden="true">✓</span> Works on mobile</span>
+              <span class="feature"><span aria-hidden="true">✓</span> Free to use</span>
+            </div>
+            <div class="decorative-card" aria-hidden="true">
+              <span class="mini-square checked">✓</span>
+              <span class="mini-square">?</span>
+              <span class="mini-square checked">✓</span>
+              <span class="mini-square">!</span>
+              <span class="mini-square free">FREE</span>
+              <span class="mini-square checked">✓</span>
+              <span class="mini-square">★</span>
+              <span class="mini-square checked">✓</span>
+              <span class="mini-square">?</span>
+            </div>
+          </div>
+
+          <div class="creator-card">
+            <form id="create-form" novalidate>
+              <div class="form-heading">
+                <div>
+                  <p class="section-kicker">Your next game</p>
+                  <h2>Create a card</h2>
+                </div>
+                <span class="form-badge">Live</span>
+              </div>
+
+              <div class="field">
+                <label for="card-title">Card title</label>
+                <input id="card-title" name="title" type="text" maxlength="80" placeholder="Friday movie night" autocomplete="off" required>
+              </div>
+
+              <div class="field">
+                <label for="card-size">Grid size</label>
+                <select id="card-size" name="size">
+                  <option value="5" selected>5 × 5 — 24 squares + free space</option>
+                  <option value="3">3 × 3 — 8 squares + free space</option>
+                  <option value="4">4 × 4 — 16 squares</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="card-items">Square ideas</label>
+                  <span id="item-count" class="item-count">0 / 24</span>
+                </div>
+                <textarea id="card-items" name="items" rows="7" placeholder="One idea per line…" required></textarea>
+                <p id="item-help" class="field-help">Add exactly 24 non-empty lines. The center square is free.</p>
+              </div>
+
+              <p id="form-error" class="form-error" role="alert" hidden></p>
+              <button id="create-button" class="primary-button" type="submit">
+                <span id="create-button-label">Create &amp; share</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="loading-view" class="view centered-view" hidden>
+        <div class="loader" aria-hidden="true"></div>
+        <p>Opening your shared card…</p>
+      </section>
+
+      <section id="card-view" class="view" aria-labelledby="shared-title" hidden>
+        <div class="card-toolbar">
+          <div class="card-heading">
+            <button id="home-button" class="text-button" type="button">← Create another card</button>
+            <p class="eyebrow">Shared bingo card</p>
+            <h1 id="shared-title"></h1>
+            <p id="card-subtitle" class="card-subtitle"></p>
+          </div>
+          <div class="card-actions">
+            <button id="copy-button" class="secondary-button" type="button">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 11.5 11.5 8m-6.5 2L3 12a3 3 0 0 0 4 4l2-2m3-8 2-2a3 3 0 0 1 4 4l-2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Copy invite link
+            </button>
+            <button id="reset-button" class="secondary-button reset-button" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div class="game-panel">
+          <div class="game-meta">
+            <div id="connection-status" class="connection-status" data-state="connecting" role="status">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="connection-label">Connecting…</span>
+            </div>
+            <p id="progress-text" class="progress-text"></p>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Squares checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+          <div id="bingo-grid" class="bingo-grid" role="group" aria-label="Bingo squares"></div>
+          <p class="game-hint">Select a square to check it off. Changes appear for everyone with the link.</p>
+        </div>
+      </section>
+
+      <section id="error-view" class="view centered-view" hidden>
+        <div class="error-card">
+          <span class="error-icon" aria-hidden="true">!</span>
+          <h1>We couldn’t open that card</h1>
+          <p id="error-message">The link may be invalid or the server may be unavailable.</p>
+          <button id="error-home-button" class="primary-button" type="button">Create a new card</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Bingo Together</span>
+      <span>Made for game nights, classrooms, and everything in between.</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="noscript">JavaScript is required to create and play shared bingo cards.</p></noscript>
 </body>
 </html>
