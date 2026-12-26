@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: bingo-together
+    runtime: docker
+    plan: free
+    region: oregon
+    numInstances: 1
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

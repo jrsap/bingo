@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Test
+        run: go test ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Build
+        run: go build -o /tmp/bingo ./cmd/bingo
+      - name: Validate Docker image
+        run: docker build --tag bingo-ci .
+
+  deploy:
+    name: Deploy to Render
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger Render deploy hook
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          ENABLE_DEPLOY: ${{ vars.ENABLE_RENDER_DEPLOY }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$ENABLE_DEPLOY" != "true" ]; then
+            echo "Deploy skipped: set ENABLE_RENDER_DEPLOY=true after configuring Render and Upstash."
+            exit 0
+          fi
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "Deployment is enabled but RENDER_DEPLOY_HOOK_URL is missing."
+            exit 1
+          fi
+          case "$DEPLOY_HOOK_URL" in
+            *\?*) separator="&" ;;
+            *) separator="?" ;;
+          esac
+          curl --fail --silent --show-error --request POST \
+            "${DEPLOY_HOOK_URL}${separator}ref=${COMMIT_SHA}" \
+            --output /tmp/render-deploy.json
+          cat /tmp/render-deploy.json

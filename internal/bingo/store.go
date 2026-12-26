@@ -43,9 +43,10 @@ type diskState struct {
 }
 
 type Store struct {
-	mu    sync.RWMutex
-	cards map[string]Card
-	path  string
+	mu        sync.RWMutex
+	cards     map[string]Card
+	path      string
+	snapshots snapshotStore
 }
 
 func NewStore(path string) (*Store, error) {
@@ -61,15 +62,40 @@ func NewStore(path string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read store: %w", err)
 	}
+	if err := s.load(data); err != nil {
+		return nil, fmt.Errorf("decode store: %w", err)
+	}
+	return s, nil
+}
 
+func NewUpstashStore(endpoint, token string) (*Store, error) {
+	snapshots, err := newUpstashSnapshotStore(endpoint, token)
+	if err != nil {
+		return nil, err
+	}
+	s := &Store{cards: make(map[string]Card), snapshots: snapshots}
+	data, err := snapshots.Load()
+	if errors.Is(err, errSnapshotNotFound) {
+		return s, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("load Upstash store: %w", err)
+	}
+	if err := s.load(data); err != nil {
+		return nil, fmt.Errorf("decode Upstash store: %w", err)
+	}
+	return s, nil
+}
+
+func (s *Store) load(data []byte) error {
 	var state diskState
 	if err := json.Unmarshal(data, &state); err != nil {
-		return nil, fmt.Errorf("decode store: %w", err)
+		return err
 	}
 	for _, card := range state.Cards {
 		s.cards[card.ID] = cloneCard(card)
 	}
-	return s, nil
+	return nil
 }
 
 func (s *Store) Create(title string, size int, items []string) (Card, error) {
@@ -241,11 +267,7 @@ func (s *Store) uniqueIDLocked() (string, error) {
 	}
 }
 
-func (s *Store) saveLocked() error {
-	if s.path == "" {
-		return nil
-	}
-
+func (s *Store) marshalLocked() ([]byte, error) {
 	cards := make([]Card, 0, len(s.cards))
 	for _, card := range s.cards {
 		cards = append(cards, cloneCard(card))
@@ -253,9 +275,25 @@ func (s *Store) saveLocked() error {
 	sort.Slice(cards, func(i, j int) bool { return cards[i].ID < cards[j].ID })
 	data, err := json.MarshalIndent(diskState{Cards: cards}, "", "  ")
 	if err != nil {
-		return fmt.Errorf("encode store: %w", err)
+		return nil, fmt.Errorf("encode store: %w", err)
 	}
-	data = append(data, '\n')
+	return append(data, '\n'), nil
+}
+
+func (s *Store) saveLocked() error {
+	if s.path == "" && s.snapshots == nil {
+		return nil
+	}
+	data, err := s.marshalLocked()
+	if err != nil {
+		return err
+	}
+	if s.snapshots != nil {
+		if err := s.snapshots.Save(data); err != nil {
+			return fmt.Errorf("save Upstash store: %w", err)
+		}
+		return nil
+	}
 
 	dir := filepath.Dir(s.path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
