@@ -1,0 +1,8 @@
+{
+  "name": "Bingo Together",
+  "short_name": "Bingo",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f4ff",
+  "theme_color": "#6d4aff"
+}
